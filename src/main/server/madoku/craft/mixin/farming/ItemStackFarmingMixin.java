@@ -79,6 +79,9 @@ public abstract class ItemStackFarmingMixin {
 			madokuCraft$consumeOneItem(context.getPlayer(), stack);
 			FarmingAPIManager.fertilizeSoil((ServerLevel) level, pos);
 			FarmingAPIManager.syncPlotFromSoil((ServerLevel) level, pos, true);
+			if (context.getPlayer() instanceof ServerPlayer serverPlayer) {
+				FarmingAPIManager.notifyFertilized(serverPlayer, (ServerLevel) level, pos, stack);
+			}
 			level.playSound(null, pos, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
 			cir.setReturnValue(InteractionResult.SUCCESS);
 			return;

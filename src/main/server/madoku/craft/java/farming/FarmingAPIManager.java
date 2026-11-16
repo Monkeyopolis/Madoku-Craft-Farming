@@ -11,8 +11,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** Public contract for the Madoku Farming subsystem. */
 public final class FarmingAPIManager {
@@ -20,6 +20,7 @@ public final class FarmingAPIManager {
 	private static volatile FarmingProvider provider = UNAVAILABLE_PROVIDER;
 	private static final FarmingLootAdapter NO_LOOT_ADAPTER = new FarmingLootAdapter() { };
 	private static volatile FarmingLootAdapter lootAdapter = NO_LOOT_ADAPTER;
+	private static final List<FarmingFertilizationListener> FERTILIZATION_LISTENERS = new CopyOnWriteArrayList<>();
 	private static final DataSaveParticipant DATA_SAVE_PARTICIPANT = new DataSaveParticipant() {
 		@Override public String id() { return "farming"; }
 		@Override public void autosavePersistedData(MinecraftServer server) { FarmingAPIManager.autosavePersistedData(server); }
@@ -42,6 +43,18 @@ public final class FarmingAPIManager {
 		lootAdapter = candidate;
 	}
 	public static void unregisterLootAdapter() { lootAdapter = NO_LOOT_ADAPTER; }
+	public static void registerFertilizationListener(FarmingFertilizationListener listener) {
+		if (listener == null) throw new IllegalArgumentException("Farming fertilization listener must not be null.");
+		if (!FERTILIZATION_LISTENERS.contains(listener)) FERTILIZATION_LISTENERS.add(listener);
+	}
+	public static void unregisterFertilizationListener(FarmingFertilizationListener listener) {
+		if (listener != null) FERTILIZATION_LISTENERS.remove(listener);
+	}
+	public static void notifyFertilized(ServerPlayer player, ServerLevel level, BlockPos soilPos, ItemStack stack) {
+		for (FarmingFertilizationListener listener : FERTILIZATION_LISTENERS) {
+			listener.onFertilized(player, level, soilPos, stack);
+		}
+	}
 	public static List<ItemStack> generateManagedLootForTable(String tableId, RandomSource random) {
 		return lootAdapter.generateManagedLootForTable(tableId, random);
 	}
