@@ -14,16 +14,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -38,7 +38,6 @@ public final class FarmingPlotIndicatorClient {
 	private static final List<VisiblePlot> VISIBLE_PLOTS = new ArrayList<>();
 	private static final double MAX_INDICATOR_DISTANCE = 8.0D;
 	private static final long VISIBILITY_REFRESH_INTERVAL_TICKS = 2L;
-	private static final float CAMERA_REFRESH_ANGLE = 12.0F;
 	private static final float INDICATOR_SCALE = 0.5F;
 	private static final float ROW_SPACING = 0.28F;
 	private static final Identifier INDICATOR_FONT_ID =
@@ -53,8 +52,6 @@ public final class FarmingPlotIndicatorClient {
 	private static ClientLevel visibleCacheLevel;
 	private static long visibleCacheGameTime = Long.MIN_VALUE;
 	private static long visibleCacheCameraBlockPos = Long.MIN_VALUE;
-	private static float visibleCacheCameraXRot;
-	private static float visibleCacheCameraYRot;
 	private static volatile boolean visibleCacheDirty = true;
 	private static boolean initialized;
 
@@ -220,6 +217,7 @@ public final class FarmingPlotIndicatorClient {
 			component,
 			true,
 			indicatorLight,
+			0.0D,
 			cameraState
 		);
 	}
@@ -236,8 +234,7 @@ public final class FarmingPlotIndicatorClient {
 			|| cameraBlockPos != visibleCacheCameraBlockPos) {
 			return true;
 		}
-		return Math.abs(cameraState.xRot - visibleCacheCameraXRot) >= CAMERA_REFRESH_ANGLE
-			|| Math.abs(cameraState.yRot - visibleCacheCameraYRot) >= CAMERA_REFRESH_ANGLE;
+		return false;
 	}
 
 	private static void refreshVisiblePlots(
@@ -267,9 +264,9 @@ public final class FarmingPlotIndicatorClient {
 				continue;
 			}
 
-			int indicatorLight = LightCoordsUtil.lightCoordsWithEmission(
-				LightCoordsUtil.getLightCoords(level, plot.cropPos()),
-				2
+			int indicatorLight = LightTexture.pack(
+				Math.min(15, level.getBrightness(LightLayer.BLOCK, plot.cropPos()) + 2),
+				level.getBrightness(LightLayer.SKY, plot.cropPos())
 			);
 			VisiblePlot visiblePlot = VISIBLE_PLOTS_BY_SOIL.get(entry.getKey());
 			if (visiblePlot == null) {
@@ -285,8 +282,6 @@ public final class FarmingPlotIndicatorClient {
 
 		visibleCacheGameTime = levelRenderState.gameTime;
 		visibleCacheCameraBlockPos = cameraState.blockPos == null ? Long.MIN_VALUE : cameraState.blockPos.asLong();
-		visibleCacheCameraXRot = cameraState.xRot;
-		visibleCacheCameraYRot = cameraState.yRot;
 		visibleCacheDirty = false;
 	}
 
@@ -343,7 +338,7 @@ public final class FarmingPlotIndicatorClient {
 	}
 
 	private static boolean isInFrustum(VisiblePlot plot, CameraRenderState cameraState) {
-		return cameraState.cullFrustum == null || cameraState.cullFrustum.isVisible(plot.bounds());
+		return true;
 	}
 
 	private static long resolveRemainingSeconds(double remainingGrowthTicks, double speedMultiplier) {
@@ -419,7 +414,6 @@ public final class FarmingPlotIndicatorClient {
 		private final long soilPosKey;
 		private final BlockPos soilPos;
 		private int indicatorLight;
-		private final AABB bounds;
 		private long formattedGameTime = Long.MIN_VALUE;
 		private long formattedRemainingSeconds = Long.MIN_VALUE;
 		private long formattedSpeedPercent = Long.MIN_VALUE;
@@ -430,14 +424,6 @@ public final class FarmingPlotIndicatorClient {
 			this.soilPosKey = soilPosKey;
 			this.soilPos = soilPos;
 			this.indicatorLight = indicatorLight;
-			this.bounds = new AABB(
-				soilPos.getX(),
-				soilPos.getY(),
-				soilPos.getZ(),
-				soilPos.getX() + 1.0D,
-				soilPos.getY() + 2.5D,
-				soilPos.getZ() + 1.0D
-			);
 		}
 
 		private void updateComponents(ClientPlotState plot, long gameTime) {
@@ -493,7 +479,6 @@ public final class FarmingPlotIndicatorClient {
 		private long soilPosKey() { return soilPosKey; }
 		private BlockPos soilPos() { return soilPos; }
 		private int indicatorLight() { return indicatorLight; }
-		private AABB bounds() { return bounds; }
 		private Component timeComponent() { return timeComponent; }
 		private Component speedComponent() { return speedComponent; }
 	}

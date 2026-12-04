@@ -65,7 +65,7 @@ public abstract class ItemStackFarmingMixin {
 			if (stack.is(Items.BONE_MEAL) && FarmingAPIManager.isFarmingSoil(state)) {
 				if (serverLevel != null && FarmingAPIManager.isFertilized(serverLevel, pos)) {
 				if (context.getPlayer() != null) {
-						context.getPlayer().sendOverlayMessage(Component.literal("Soil is already fertilized."));
+						context.getPlayer().displayClientMessage(Component.literal("Soil is already fertilized."), true);
 				}
 				cir.setReturnValue(InteractionResult.FAIL);
 				return;

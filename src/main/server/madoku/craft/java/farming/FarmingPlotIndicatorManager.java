@@ -49,7 +49,7 @@ final class FarmingPlotIndicatorManager {
 		if (initialized) {
 			return;
 		}
-		PayloadTypeRegistry.clientboundPlay().register(
+		PayloadTypeRegistry.playS2C().register(
 			FarmingPlotIndicatorPayloadManager.TYPE,
 			FarmingPlotIndicatorPayloadManager.CODEC
 		);

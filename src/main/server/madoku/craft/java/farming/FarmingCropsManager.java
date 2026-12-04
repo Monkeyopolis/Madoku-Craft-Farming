@@ -18,7 +18,6 @@ import madoku.craft.java.core.season.SeasonAPIManager;
 import madoku.craft.java.core.season.SeasonBiomeClimateAPIManager;
 import madoku.craft.java.core.sync.SyncConfigAPIManager;
 import madoku.craft.java.core.time.TimeAPIManager;
-import madoku.craft.mixin.item.ItemBuiltInRegistryHolderAccessor;
 import madoku.craft.mixin.item.ItemComponentsAccessor;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -38,7 +37,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -209,8 +207,8 @@ public final class FarmingCropsManager {
 		for (ServerLevel level : server.getAllLevels()) {
 			level.getChunkSource().chunkMap.forEachReadyToSendChunk((LevelChunk chunk) -> {
 				if (chunk != null) {
-					loadChunkData(level, chunk.getPos().x(), chunk.getPos().z());
-					processCropsInChunk(level, chunk.getPos().x(), chunk.getPos().z());
+					loadChunkData(level, chunk.getPos().x, chunk.getPos().z);
+					processCropsInChunk(level, chunk.getPos().x, chunk.getPos().z);
 				}
 			});
 		}
@@ -435,7 +433,7 @@ public final class FarmingCropsManager {
 
 	private static boolean isStemFruitSupport(BlockState state, CropRule rule) {
 		return state != null
-			&& (state.is(BlockTags.SUPPORTS_STEM_FRUIT) || matchesCropSupport(state, rule));
+			&& matchesCropSupport(state, rule);
 	}
 
 	private static String resolveMatureStemAdjacentStateFingerprint(ServerLevel world, BlockPos stemPos) {
@@ -1491,8 +1489,8 @@ public final class FarmingCropsManager {
 			return;
 		}
 
-		int chunkX = chunk.getPos().x();
-		int chunkZ = chunk.getPos().z();
+		int chunkX = chunk.getPos().x;
+		int chunkZ = chunk.getPos().z;
 		String chunkKey = cropChunkKey(world, chunkX, chunkZ);
 		Set<String> cropKeys = cropKeysByChunk.get(chunkKey);
 		PriorityQueue<CropDueEntry> queue = cropDueQueuesByChunk.get(chunkKey);
@@ -2939,7 +2937,7 @@ public final class FarmingCropsManager {
 		for (Map.Entry<Item, DataComponentMap> entry : savedClientComponents.entrySet()) {
 			Item item = entry.getKey();
 			if (item == null) continue;
-			((ItemComponentsAccessor) ((ItemBuiltInRegistryHolderAccessor) item).madokuCraft$getBuiltInRegistryHolder())
+			((ItemComponentsAccessor) (Object) item)
 				.madokuCraft$bindComponents(entry.getValue());
 		}
 	}
@@ -3083,7 +3081,7 @@ public final class FarmingCropsManager {
 
 		DataComponentMap.Builder builder = DataComponentMap.builder().addAll(base);
 		builder.set(DataComponents.LORE, new ItemLore(updatedLines));
-		((ItemComponentsAccessor) ((ItemBuiltInRegistryHolderAccessor) item).madokuCraft$getBuiltInRegistryHolder())
+		((ItemComponentsAccessor) (Object) item)
 			.madokuCraft$bindComponents(builder.build());
 	}
 
@@ -3119,7 +3117,7 @@ public final class FarmingCropsManager {
 
 		DataComponentMap.Builder builder = DataComponentMap.builder().addAll(base);
 		builder.set(DataComponents.LORE, new ItemLore(updatedLines));
-		((ItemComponentsAccessor) ((ItemBuiltInRegistryHolderAccessor) item).madokuCraft$getBuiltInRegistryHolder())
+		((ItemComponentsAccessor) (Object) item)
 			.madokuCraft$bindComponents(builder.build());
 	}
 
