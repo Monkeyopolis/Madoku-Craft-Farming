@@ -40,7 +40,7 @@ public abstract class FarmlandBlockFarmingMixin {
 		at = @At("HEAD"),
 		cancellable = true
 	)
-	private void madokuCraft$preventManagedFarmlandDirt(
+	private static void madokuCraft$preventManagedFarmlandDirt(
 		Entity entity,
 		BlockState state,
 		Level level,
