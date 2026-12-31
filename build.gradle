@@ -1,0 +1,105 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.version
+group = project.group
+
+base {
+	archivesName = "madoku-craft-farming"
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"madoku-craft-farming" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "madoku.craft:madoku-craft-core:${project.core_version}"
+}
+
+processResources {
+	def madokuResourceProperties = [
+		"version": project.version.toString(),
+		"minecraft_version": project.minecraft_version.toString(),
+		"loader_version": project.loader_version.toString(),
+		"fabric_api_version": project.fabric_api_version.toString(),
+		"core_version": project.core_version.toString()
+	]
+	inputs.properties madokuResourceProperties
+
+	filesMatching("fabric.mod.json") {
+		expand madokuResourceProperties
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_${projectName}"}
+	}
+}
+
+tasks.register("validateMadokuBoundaries") {
+	group = "verification"
+	description = "Validates the Farming module boundary."
+
+	def projectRoot = project.projectDir.absolutePath
+	def sourcePaths = fileTree("src").matching { include "**/*.java" }.files.collect { it.absolutePath }
+
+	doLast {
+		def allowedSources = [
+			"src/main/java/madoku/craft/farming/MadokuCraftFarming.java",
+			"src/client/java/madoku/craft/farming/client/MadokuCraftFarmingClient.java"
+		].collect { new File(projectRoot, it).canonicalPath }
+		def errors = []
+
+		sourcePaths.each { sourcePath ->
+			if (!allowedSources.contains(new File(sourcePath).canonicalPath)) {
+				errors << "Farming source must remain within the approved entrypoints: ${sourcePath}"
+			}
+		}
+
+		if (!errors.isEmpty()) {
+			throw new GradleException("Madoku Craft Farming boundary validation failed:\n - " + errors.join("\n - "))
+		}
+	}
+}
+
+tasks.named("check") {
+	dependsOn("validateMadokuBoundaries")
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+
+	repositories {
+	}
+}

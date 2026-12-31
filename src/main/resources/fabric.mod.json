@@ -1,0 +1,31 @@
+{
+	"schemaVersion": 1,
+	"id": "madoku-craft-farming",
+	"version": "${version}",
+	"name": "Madoku Craft: Farming",
+	"description": "The Farming module for Madoku Craft.",
+	"authors": [
+		"Monkeyopolis"
+	],
+	"contact": {
+		"sources": "https://github.com/Monkeyopolis/Madoku-Craft-Farming"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/madoku-craft-farming/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"madoku.craft.farming.MadokuCraftFarming"
+		],
+		"client": [
+			"madoku.craft.farming.client.MadokuCraftFarmingClient"
+		]
+	},
+	"depends": {
+		"fabricloader": "${loader_version}",
+		"minecraft": "~${minecraft_version}",
+		"java": ">=25",
+		"fabric-api": "${fabric_api_version}",
+		"madoku-craft-core": "${core_version}"
+	}
+}
