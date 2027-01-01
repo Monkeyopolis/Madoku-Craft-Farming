@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " B ",
+    "AAA",
+    " B "
+  ],
+  "key": {
+    "A": "minecraft:cocoa_beans",
+    "B": "minecraft:wheat"
+  },
+  "result": {
+    "id": "minecraft:cookie",
+    "count": 5
+  }
+}
